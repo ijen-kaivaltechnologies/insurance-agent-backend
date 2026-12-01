@@ -11,7 +11,8 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const policyTypeRoutes = require('./routes/policyTypeRoutes');
 const policiesRoutes = require('./routes/policiesRoutes');
 const fileUploadRoutes = require('./routes/fileUpload');
-const userRoutes = require("./routes/userRoutes")
+const userRoutes = require("./routes/userRoutes");
+const dashboardRoutes = require('./routes/dashboardRoutes');
 const env = require('./config/env');
 
 const app = express();
@@ -36,6 +37,7 @@ app.use('/api/insurance', insuranceRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/policy-types', policyTypeRoutes);
 app.use('/api/file-upload', fileUploadRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

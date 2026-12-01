@@ -71,6 +71,11 @@ class Policy {
 	other_rider_note;
 	other_policy_type;
 
+	// Commission Information
+	commission_amount;
+	commission_received;
+	commission_date;
+
 	// Timestamps
 	created_at;
 
@@ -131,6 +136,9 @@ class Policy {
 			manufacture_year,
 			ncb,
 			model_variant,
+			commission_amount = 0,
+			commission_received = 0,
+			commission_date = null,
 		} = policyData;
 
 		const query = `
@@ -144,10 +152,11 @@ class Policy {
         adhar_card, pan_card, driving_licence, mediclaim, rc_book, other_file,
         term_rider_amount, term_rider_note, critical_rider_amount, critical_rider_note,
         accident_rider_amount, accident_rider_note, pwb_rider_amount, pwb_rider_note,
-        other_rider_amount, other_rider_note
+        other_rider_amount, other_rider_note,
+        commission_amount, commission_received, commission_date
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 
                 $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
-                $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50)
+                $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53)
       RETURNING *
     `;
 
@@ -202,6 +211,9 @@ class Policy {
 			pwb_rider_note,
 			other_rider_amount,
 			other_rider_note,
+			commission_amount,
+			commission_received,
+			commission_date,
 		];
 
 		try {

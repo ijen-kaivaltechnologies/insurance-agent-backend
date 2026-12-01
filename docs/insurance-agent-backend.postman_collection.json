@@ -1,0 +1,1423 @@
+{
+	"info": {
+		"_postman_id": "a7f3c8e2-4b19-4e62-9c5d-812f3a0e4b10",
+		"name": "Insurance Agent Backend API",
+		"description": "Complete Postman Collection for all active REST endpoints in insurance-agent-backend, including all path, query, form-data, and JSON body parameters.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "uploadVerificationToken",
+			"value": "dev_upload_token_change_me",
+			"type": "string"
+		},
+		{
+			"key": "clientId",
+			"value": "22222222-2222-4222-8222-222222222201",
+			"type": "string"
+		},
+		{
+			"key": "policyId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "policyTypeId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "fileMd5",
+			"value": "11111111111111111111111111111111",
+			"type": "string"
+		},
+		{
+			"key": "uploadFilePath",
+			"value": "demo/policy_10010001.pdf",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "System & Static",
+			"description": "Health check and static uploaded file serving endpoints.",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/health",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Returns server health status and current timestamp."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Uploaded Static File",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/uploads/{{uploadFilePath}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"uploads",
+								"{{uploadFilePath}}"
+							]
+						},
+						"description": "Serves static files stored under UPLOADS_DIR."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Auth",
+			"description": "Authentication endpoints mounted at /api/auth.",
+			"item": [
+				{
+					"name": "Register User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json && json.token) {",
+									"    pm.collectionVariables.set('token', json.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"VK Associates\",\n  \"email\": \"vk.associates.new@example.com\",\n  \"password\": \"secret123\",\n  \"phone\": \"9876500002\",\n  \"company_name\": \"VK Associates\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "Register a new agent/user account. Required: name, email, password. Optional: phone, company_name."
+					},
+					"response": []
+				},
+				{
+					"name": "Login User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json && json.token) {",
+									"    pm.collectionVariables.set('token', json.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"vk.associates@example.com\",\n  \"password\": \"secret123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "Authenticate user and receive a 24h JWT token. Automatically stores {{token}}."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Auth Profile",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/profile",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"profile"
+							]
+						},
+						"description": "Get authenticated user profile (without password)."
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json && json.token) {",
+									"    pm.collectionVariables.set('token', json.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/refresh-token",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"refresh-token"
+							]
+						},
+						"description": "Generate a new 24h JWT token for the authenticated user and update {{token}}."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "User",
+			"description": "User profile, dashboard stats, and password endpoints mounted at /api/user.",
+			"item": [
+				{
+					"name": "Get Current User Profile",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/user/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"me"
+							]
+						},
+						"description": "Get current authenticated user's details wrapped in { data }."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Current User Profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"VK Associates\",\n  \"email\": \"vk.associates@example.com\",\n  \"phone\": \"9876500001\",\n  \"company_name\": \"VK Associates LLP\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/user/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"me"
+							]
+						},
+						"description": "Update authenticated user profile. All fields optional: name (max 100), email, phone, company_name (max 100)."
+					},
+					"response": []
+				},
+				{
+					"name": "Get User Dashboard Stats",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/user/stats",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"stats"
+							]
+						},
+						"description": "Returns totalPolicies, totalExpiringPolicies, and totalClients for the authenticated user."
+					},
+					"response": []
+				},
+				{
+					"name": "Change Password",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"newSecret456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/user/change-password",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"change-password"
+							]
+						},
+						"description": "Change password for authenticated user. newPassword must be at least 6 chars and different from currentPassword."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Clients",
+			"description": "Client management and CSV/XLSX import endpoints mounted at /api/clients.",
+			"item": [
+				{
+					"name": "Get All Clients",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/clients?search=&limit=10&page=0",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"clients"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "Rahul",
+									"description": "Optional search string matching first_name, last_name, email, or phone",
+									"disabled": true
+								},
+								{
+									"key": "limit",
+									"value": "10",
+									"description": "Optional page size (default 10)"
+								},
+								{
+									"key": "page",
+									"value": "0",
+									"description": "Optional 0-based page index (default 0)"
+								}
+							]
+						},
+						"description": "List all clients belonging to the authenticated user with optional search and pagination."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Client",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json && json.data && json.data.id) {",
+									"    pm.collectionVariables.set('clientId', json.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "first_name",
+									"value": "Jane",
+									"type": "text",
+									"description": "Required. First name"
+								},
+								{
+									"key": "middle_name",
+									"value": "M",
+									"type": "text",
+									"description": "Optional. Middle name"
+								},
+								{
+									"key": "last_name",
+									"value": "Smith",
+									"type": "text",
+									"description": "Required. Last name"
+								},
+								{
+									"key": "gender",
+									"value": "female",
+									"type": "text",
+									"description": "Optional. Enum: male, female, other"
+								},
+								{
+									"key": "dob",
+									"value": "1992-05-15",
+									"type": "text",
+									"description": "Optional. Date of birth (YYYY-MM-DD)"
+								},
+								{
+									"key": "age",
+									"value": "34",
+									"type": "text",
+									"description": "Optional. Integer 0-120"
+								},
+								{
+									"key": "height",
+									"value": "165.5",
+									"type": "text",
+									"description": "Optional. Positive number"
+								},
+								{
+									"key": "weight",
+									"value": "60.2",
+									"type": "text",
+									"description": "Optional. Positive number"
+								},
+								{
+									"key": "education",
+									"value": "MBA",
+									"type": "text",
+									"description": "Optional. Education"
+								},
+								{
+									"key": "birth_place",
+									"value": "Mumbai",
+									"type": "text",
+									"description": "Optional. Birth place"
+								},
+								{
+									"key": "business_job_name",
+									"value": "Software Engineer",
+									"type": "text",
+									"description": "Optional. Business or job name"
+								},
+								{
+									"key": "type_of_duty",
+									"value": "Desk Job",
+									"type": "text",
+									"description": "Optional. Type of duty"
+								},
+								{
+									"key": "anual_income",
+									"value": "1200000",
+									"type": "text",
+									"description": "Optional. Positive number (note spelling: anual_income)"
+								},
+								{
+									"key": "pan_no",
+									"value": "ABCDE1234F",
+									"type": "text",
+									"description": "Optional. PAN number"
+								},
+								{
+									"key": "marital_status",
+									"value": "single",
+									"type": "text",
+									"description": "Optional. Enum: single, married, divorced, widowed"
+								},
+								{
+									"key": "phone",
+									"value": "9876543210",
+									"type": "text",
+									"description": "Required. Unique per user"
+								},
+								{
+									"key": "email",
+									"value": "jane.smith@example.com",
+									"type": "text",
+									"description": "Optional. Valid email, unique per user"
+								},
+								{
+									"key": "address",
+									"value": "123 Main Street, Mumbai",
+									"type": "text",
+									"description": "Optional. Address"
+								},
+								{
+									"key": "additional_info",
+									"value": "Preferred contact via WhatsApp",
+									"type": "text",
+									"description": "Optional. Additional info"
+								},
+								{
+									"key": "adhar_card",
+									"type": "file",
+									"src": [],
+									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
+									"disabled": true
+								},
+								{
+									"key": "pan_card",
+									"type": "file",
+									"src": [],
+									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
+									"disabled": true
+								},
+								{
+									"key": "driving_licence",
+									"type": "file",
+									"src": [],
+									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
+									"disabled": true
+								},
+								{
+									"key": "mediclaim",
+									"type": "file",
+									"src": [],
+									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
+									"disabled": true
+								},
+								{
+									"key": "rc_book",
+									"type": "file",
+									"src": [],
+									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
+									"disabled": true
+								},
+								{
+									"key": "other_file",
+									"type": "file",
+									"src": [],
+									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/clients",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"clients"
+							]
+						},
+						"description": "Create a new client with optional document uploads (multipart/form-data)."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Clients by Birthday (Today)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/clients/birthdays",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"clients",
+								"birthdays"
+							]
+						},
+						"description": "Get clients belonging to the authenticated user whose dob matches today's date."
+					},
+					"response": []
+				},
+				{
+					"name": "Import Clients from CSV / Excel",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "csv",
+									"type": "file",
+									"src": [],
+									"description": "Required. CSV or XLSX file containing client rows"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/clients/import-csv",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"clients",
+								"import-csv"
+							]
+						},
+						"description": "Bulk import clients from a CSV or Excel file uploaded under form-data key 'csv'."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Client by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/clients/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"clients",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{clientId}}",
+									"description": "Client UUID"
+								}
+							]
+						},
+						"description": "Fetch a single client by UUID."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Client",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "first_name",
+									"value": "Jane",
+									"type": "text",
+									"description": "Optional. First name"
+								},
+								{
+									"key": "middle_name",
+									"value": "M",
+									"type": "text",
+									"description": "Optional. Middle name"
+								},
+								{
+									"key": "last_name",
+									"value": "Smith",
+									"type": "text",
+									"description": "Optional. Last name"
+								},
+								{
+									"key": "gender",
+									"value": "female",
+									"type": "text",
+									"description": "Optional. Enum: male, female, other"
+								},
+								{
+									"key": "dob",
+									"value": "1992-05-15",
+									"type": "text",
+									"description": "Optional. Date of birth (YYYY-MM-DD)"
+								},
+								{
+									"key": "age",
+									"value": "34",
+									"type": "text",
+									"description": "Optional. Integer 0-120"
+								},
+								{
+									"key": "height",
+									"value": "165.5",
+									"type": "text",
+									"description": "Optional. Positive number"
+								},
+								{
+									"key": "weight",
+									"value": "60.2",
+									"type": "text",
+									"description": "Optional. Positive number"
+								},
+								{
+									"key": "education",
+									"value": "MBA",
+									"type": "text",
+									"description": "Optional. Education"
+								},
+								{
+									"key": "birth_place",
+									"value": "Mumbai",
+									"type": "text",
+									"description": "Optional. Birth place"
+								},
+								{
+									"key": "business_job_name",
+									"value": "Software Engineer",
+									"type": "text",
+									"description": "Optional. Business or job name"
+								},
+								{
+									"key": "type_of_duty",
+									"value": "Desk Job",
+									"type": "text",
+									"description": "Optional. Type of duty"
+								},
+								{
+									"key": "anual_income",
+									"value": "1300000",
+									"type": "text",
+									"description": "Optional. Positive number"
+								},
+								{
+									"key": "pan_no",
+									"value": "ABCDE1234F",
+									"type": "text",
+									"description": "Optional. PAN number"
+								},
+								{
+									"key": "marital_status",
+									"value": "married",
+									"type": "text",
+									"description": "Optional. Enum: single, married, divorced, widowed"
+								},
+								{
+									"key": "phone",
+									"value": "9876543210",
+									"type": "text",
+									"description": "Optional. Non-empty string"
+								},
+								{
+									"key": "email",
+									"value": "jane.smith@example.com",
+									"type": "text",
+									"description": "Optional. Valid email"
+								},
+								{
+									"key": "address",
+									"value": "456 Park Avenue, Mumbai",
+									"type": "text",
+									"description": "Optional. Address"
+								},
+								{
+									"key": "additional_info",
+									"value": "Updated notes",
+									"type": "text",
+									"description": "Optional. Additional info"
+								},
+								{
+									"key": "adhar_card",
+									"type": "file",
+									"src": [],
+									"description": "Optional replacement file",
+									"disabled": true
+								},
+								{
+									"key": "pan_card",
+									"type": "file",
+									"src": [],
+									"description": "Optional replacement file",
+									"disabled": true
+								},
+								{
+									"key": "driving_licence",
+									"type": "file",
+									"src": [],
+									"description": "Optional replacement file",
+									"disabled": true
+								},
+								{
+									"key": "mediclaim",
+									"type": "file",
+									"src": [],
+									"description": "Optional replacement file",
+									"disabled": true
+								},
+								{
+									"key": "rc_book",
+									"type": "file",
+									"src": [],
+									"description": "Optional replacement file",
+									"disabled": true
+								},
+								{
+									"key": "other_file",
+									"type": "file",
+									"src": [],
+									"description": "Optional replacement file",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/clients/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"clients",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{clientId}}",
+									"description": "Client UUID"
+								}
+							]
+						},
+						"description": "Update an existing client and optionally replace uploaded document files."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Client",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/clients/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"clients",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{clientId}}",
+									"description": "Client UUID"
+								}
+							]
+						},
+						"description": "Delete a client by UUID belonging to the authenticated user."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Policies",
+			"description": "Policy CRUD, expiring policies, and CSV/XLSX import endpoints mounted at /api/policies.",
+			"item": [
+				{
+					"name": "Create Policy",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json && json.id) {",
+									"    pm.collectionVariables.set('policyId', String(json.id));",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"client_id\": \"{{clientId}}\",\n  \"policy_type_id\": 1,\n  \"insured_name\": \"Rahul K Sharma\",\n  \"sum_insured\": 2500000,\n  \"policy_num\": 123456789,\n  \"start_date\": \"2026-11-28\",\n  \"end_date\": \"2027-11-28\",\n  \"term_year\": 10,\n  \"premium_pay_term\": 10,\n  \"plan_name\": \"Comprehensive Shield Plus\",\n  \"payment_mode\": \"Annual\",\n  \"insurance_company_name\": \"LIC India\",\n  \"policy_type\": \"Life Insurance\",\n  \"net_primium\": 25000,\n  \"gst_percent\": 18,\n  \"gst_2nd_year_percent\": 9,\n  \"gst_3rd_year_percent\": 9,\n  \"total_premium\": 29500,\n  \"policy_doc_path\": \"uploads/demo/sample-policy.pdf\",\n  \"refer_name\": \"Direct Agent Referral\",\n  \"note\": \"Annual renewal policy with all riders\",\n  \"adhar_card\": \"uploads/demo/adhar.pdf\",\n  \"pan_card\": \"uploads/demo/pan.pdf\",\n  \"driving_licence\": \"uploads/demo/dl.pdf\",\n  \"mediclaim\": \"uploads/demo/mediclaim.pdf\",\n  \"rc_book\": \"uploads/demo/rc.pdf\",\n  \"other_file\": \"uploads/demo/other.pdf\",\n  \"registration_rto\": \"MH01\",\n  \"vehicle_type\": \"Four Wheeler\",\n  \"engine_number\": \"ENG12345678\",\n  \"chassis_number\": \"CHS12345678\",\n  \"vehical_class\": \"Private Car\",\n  \"insurance_type\": \"Comprehensive\",\n  \"tp_premium\": 3500,\n  \"gst_amount\": 4500,\n  \"cng_value\": 15000,\n  \"manufacture_year\": 2024,\n  \"ncb\": 20,\n  \"model_variant\": \"ZXI+ AT\",\n  \"term_rider_amount\": 1500,\n  \"term_rider_note\": \"Term life rider up to 50L\",\n  \"critical_rider_amount\": 1200,\n  \"critical_rider_note\": \"Critical illness cover (34 diseases)\",\n  \"accident_rider_amount\": 600,\n  \"accident_rider_note\": \"Accidental death and disability rider\",\n  \"pwb_rider_amount\": 450,\n  \"pwb_rider_note\": \"Premium waiver benefit on disability\",\n  \"other_rider_amount\": 350,\n  \"other_rider_note\": \"Hospital daily cash and surgical benefit\",\n  \"commission_amount\": 5000,\n  \"commission_received\": 4000,\n  \"commission_date\": \"2026-11-28\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/policies",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies"
+							]
+						},
+						"description": "Create a new insurance policy with all personal/insured details, premium & GST details, document paths, vehicle details, all 5 rider details (term, critical, accident, PWB, other), and commission details."
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Policies",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/policies?limit=10&page=0",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "10",
+									"description": "Optional page size (default 10)"
+								},
+								{
+									"key": "page",
+									"value": "0",
+									"description": "Optional 0-based page index (default 0)"
+								},
+								{
+									"key": "client_id",
+									"value": "{{clientId}}",
+									"description": "Optional filter by client UUID",
+									"disabled": true
+								},
+								{
+									"key": "policy_type_id",
+									"value": "1",
+									"description": "Optional filter by policy_type_id",
+									"disabled": true
+								},
+								{
+									"key": "search",
+									"value": "LIC",
+									"description": "Optional search across insured_name, policy_num, plan_name, insurance_company_name, policy_type, registration_rto, vehicle_type, engine_number, chassis_number, model_variant, refer_name",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Get paginated policies belonging to the authenticated user."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Expiring Policies",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/policies/expiring?interval=30&policy_type_id=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies",
+								"expiring"
+							],
+							"query": [
+								{
+									"key": "interval",
+									"value": "30",
+									"description": "Optional lookahead days from CURRENT_DATE (default 30)"
+								},
+								{
+									"key": "policy_type_id",
+									"value": "1",
+									"description": "Optional policy_type_id filter (defaults to 0 in model if omitted)"
+								}
+							]
+						},
+						"description": "Retrieve policies expiring within the given interval in days."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Policy by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/policies/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{policyId}}",
+									"description": "Policy integer ID"
+								}
+							]
+						},
+						"description": "Fetch a single policy by integer ID."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Policy",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"client_id\": \"{{clientId}}\",\n  \"policy_type_id\": 1,\n  \"insured_name\": \"Rahul K Sharma\",\n  \"sum_insured\": 3000000,\n  \"policy_num\": 123456789,\n  \"start_date\": \"2026-11-28\",\n  \"end_date\": \"2027-11-28\",\n  \"term_year\": 10,\n  \"premium_pay_term\": 10,\n  \"plan_name\": \"Comprehensive Shield Pro\",\n  \"payment_mode\": \"Annual\",\n  \"insurance_company_name\": \"LIC India\",\n  \"policy_type\": \"Life Insurance\",\n  \"net_primium\": 28000,\n  \"gst_percent\": 18,\n  \"gst_2nd_year_percent\": 9,\n  \"gst_3rd_year_percent\": 9,\n  \"total_premium\": 33040,\n  \"policy_doc_path\": \"uploads/demo/sample-policy-v2.pdf\",\n  \"refer_name\": \"Senior Agent Referral\",\n  \"note\": \"Updated policy with all rider and commission details\",\n  \"adhar_card\": \"uploads/demo/adhar.pdf\",\n  \"pan_card\": \"uploads/demo/pan.pdf\",\n  \"driving_licence\": \"uploads/demo/dl.pdf\",\n  \"mediclaim\": \"uploads/demo/mediclaim.pdf\",\n  \"rc_book\": \"uploads/demo/rc.pdf\",\n  \"other_file\": \"uploads/demo/other.pdf\",\n  \"registration_rto\": \"MH01\",\n  \"vehicle_type\": \"Four Wheeler\",\n  \"engine_number\": \"ENG12345678\",\n  \"chassis_number\": \"CHS12345678\",\n  \"vehical_class\": \"Private Car\",\n  \"insurance_type\": \"Comprehensive\",\n  \"tp_premium\": 3500,\n  \"gst_amount\": 5040,\n  \"cng_value\": 15000,\n  \"manufacture_year\": 2024,\n  \"ncb\": 25,\n  \"model_variant\": \"ZXI+ AT\",\n  \"term_rider_amount\": 1800,\n  \"term_rider_note\": \"Enhanced term life rider up to 75L\",\n  \"critical_rider_amount\": 1500,\n  \"critical_rider_note\": \"Critical illness cover (40 diseases)\",\n  \"accident_rider_amount\": 750,\n  \"accident_rider_note\": \"Accidental death and disability rider\",\n  \"pwb_rider_amount\": 500,\n  \"pwb_rider_note\": \"Premium waiver benefit on disability\",\n  \"other_rider_amount\": 400,\n  \"other_rider_note\": \"Hospital daily cash and surgical benefit\",\n  \"other_policy_type\": \"Life + Rider Bundle\",\n  \"commission_amount\": 6000,\n  \"commission_received\": 6000,\n  \"commission_date\": \"2026-11-28\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/policies/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{policyId}}",
+									"description": "Policy integer ID"
+								}
+							]
+						},
+						"description": "Update any subset of fields on an existing policy including all personal/insured, vehicle, document, rider, other_policy_type, and commission details."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Policy",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/policies/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{policyId}}",
+									"description": "Policy integer ID"
+								}
+							]
+						},
+						"description": "Delete a policy by integer ID."
+					},
+					"response": []
+				},
+				{
+					"name": "Import Policies from CSV / Excel",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "csv",
+									"type": "file",
+									"src": [],
+									"description": "Required. CSV or XLSX file with policy rows (must include client_phone and required policy columns)"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/policies/import-csv/:policy_type_id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies",
+								"import-csv",
+								":policy_type_id"
+							],
+							"variable": [
+								{
+									"key": "policy_type_id",
+									"value": "{{policyTypeId}}",
+									"description": "Valid policy_type_id from policy_types table"
+								}
+							]
+						},
+						"description": "Bulk import policies for a specific policy_type_id from a CSV or Excel file uploaded under key 'csv'."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "File Upload",
+			"description": "MD5-deduplicated file upload metadata endpoints mounted at /api/file-upload.",
+			"item": [
+				{
+					"name": "Upload File",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json && json.md5) {",
+									"    pm.collectionVariables.set('fileMd5', json.md5);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": [],
+									"description": "Required. PDF, JPEG, PNG, CSV, or XLSX (max 40MB)"
+								},
+								{
+									"key": "key",
+									"value": "{{uploadVerificationToken}}",
+									"type": "text",
+									"description": "Required. Must match UPLOAD_VERIFICATION_TOKEN env var"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/file-upload/upload",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"file-upload",
+								"upload"
+							]
+						},
+						"description": "Upload a file and store its MD5 metadata record."
+					},
+					"response": []
+				},
+				{
+					"name": "Get All File Records",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/file-upload",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"file-upload"
+							]
+						},
+						"description": "Retrieve all uploaded file metadata records ordered by uploaded_at DESC."
+					},
+					"response": []
+				},
+				{
+					"name": "Get File Record by MD5",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/file-upload/:md5",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"file-upload",
+								":md5"
+							],
+							"variable": [
+								{
+									"key": "md5",
+									"value": "{{fileMd5}}",
+									"description": "32-character MD5 hex hash"
+								}
+							]
+						},
+						"description": "Retrieve a single file record by MD5 hash."
+					},
+					"response": []
+				},
+				{
+					"name": "Update File Record",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"file_name\": \"renamed-document.pdf\",\n  \"relative_path\": \"uploads/temp/renamed-document.pdf\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/file-upload/:md5",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"file-upload",
+								":md5"
+							],
+							"variable": [
+								{
+									"key": "md5",
+									"value": "{{fileMd5}}",
+									"description": "32-character MD5 hex hash"
+								}
+							]
+						},
+						"description": "Update file_name and/or relative_path for a file record identified by MD5."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete File Record",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/file-upload/:md5",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"file-upload",
+								":md5"
+							],
+							"variable": [
+								{
+									"key": "md5",
+									"value": "{{fileMd5}}",
+									"description": "32-character MD5 hex hash"
+								}
+							]
+						},
+						"description": "Delete a file record by MD5 and unlink the file from disk."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Dashboard",
+			"description": "Combined Home Dashboard & Commission Tracker endpoint mounted at /api/dashboard.",
+			"item": [
+				{
+					"name": "Get Dashboard Data",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/dashboard?start_date=2026-01-01&end_date=2026-12-31&renewal_days=30&recent_limit=10&recent_page=0",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dashboard"
+							],
+							"query": [
+								{
+									"key": "start_date",
+									"value": "2026-01-01",
+									"description": "Optional start date filter (YYYY-MM-DD) applied across summary, commissions, and premium collection"
+								},
+								{
+									"key": "end_date",
+									"value": "2026-12-31",
+									"description": "Optional end date filter (YYYY-MM-DD) applied across summary, commissions, and premium collection"
+								},
+								{
+									"key": "renewal_days",
+									"value": "30",
+									"description": "Optional lookahead days for total_renewals when start_date/end_date are not set (default 30)"
+								},
+								{
+									"key": "recent_limit",
+									"value": "10",
+									"description": "Optional page size for commissions.recent (default 10; alias: limit)"
+								},
+								{
+									"key": "recent_page",
+									"value": "0",
+									"description": "Optional 0-based page index for commissions.recent (default 0; alias: page)"
+								}
+							]
+						},
+						"description": "Combined Home Dashboard & Commission Tracker API returning user info, summary (total_clients, total_policies, total_renewals, due_today), commissions (received, total_collected, pending, total_expected, by_policy, recent_count, recent), and premium_collection (today_collected, period_collected, total_collected)."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

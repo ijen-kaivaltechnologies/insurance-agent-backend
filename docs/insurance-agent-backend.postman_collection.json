@@ -675,7 +675,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/clients/:id",
+							"raw": "{{baseUrl}}/api/clients/:id?renewal_days=30",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -683,6 +683,13 @@
 								"api",
 								"clients",
 								":id"
+							],
+							"query": [
+								{
+									"key": "renewal_days",
+									"value": "30",
+									"description": "Optional lookahead days for renewals.upcoming (default 30)"
+								}
 							],
 							"variable": [
 								{
@@ -692,7 +699,7 @@
 								}
 							]
 						},
-						"description": "Fetch a single client by UUID."
+						"description": "Fetch complete Client Details view data by UUID: Overview (personal_information, professional_information, uploaded_documents, client_added_on), Policies (policies + policy_summary), Renewals (upcoming with days_remaining & overdue with overdue_days), and Documents (profile_documents, policy_documents, all_documents with file_ext, file_size_label, download_url, md5, uploaded_at)."
 					},
 					"response": []
 				},

@@ -135,18 +135,25 @@ class Client {
 	}
 
 	/**
-	 * Find client by ID (respecting user isolation)
+	 * Find client by ID (respecting user isolation when userId is provided)
 	 * @param {string} id - Client ID
+	 * @param {string|null} userId - Optional User ID
 	 * @returns {Promise} - Promise with client data or null
 	 */
-	static async findById(id) {
-		const query = `
+	static async findById(id, userId = null) {
+		const params = [id];
+		let query = `
       SELECT c.*
       FROM clients c
       WHERE c.id = $1
     `;
 
-		const result = await db.query(query, [id]);
+		if (userId) {
+			query += " AND c.user_id = $2";
+			params.push(userId);
+		}
+
+		const result = await db.query(query, params);
 		return result.rows[0] || null;
 	}
 

@@ -1,10 +1,151 @@
 const Client = require("../models/client");
+const Policy = require("../models/policies");
+const db = require("../config/db");
 const { logger } = require("../utils/logger");
 const path = require("path");
 const fs = require("fs");
 const { parse } = require("csv-parse");
 const env = require("../config/env");
 const { getRelativePath, cleanValue, parseInputFile } = require("../utils/helpers");
+
+const CLIENT_DOCUMENT_FIELDS = [
+	"adhar_card",
+	"pan_card",
+	"driving_licence",
+	"mediclaim",
+	"rc_book",
+	"other_file",
+];
+
+const POLICY_DOCUMENT_FIELDS = ["policy_doc_path", ...CLIENT_DOCUMENT_FIELDS];
+
+/**
+ * Normalize a stored file path for file_uploaded lookup.
+ */
+function normalizeUploadPath(docPath) {
+	if (!docPath) return null;
+	const cleaned = String(docPath).trim().replace(/^\/+/, "");
+	if (!cleaned) return null;
+	return cleaned.startsWith(`${env.uploadsDir}/`)
+		? cleaned
+		: `${env.uploadsDir}/${cleaned}`;
+}
+
+/**
+ * Fetch file_uploaded metadata indexed by relative_path for all non-empty paths.
+ */
+async function fetchFileMetadataMap(rawPaths) {
+	const candidates = new Set();
+	for (const p of rawPaths) {
+		if (!p) continue;
+		const trimmed = String(p).trim();
+		if (!trimmed) continue;
+		candidates.add(trimmed);
+		const normalized = normalizeUploadPath(trimmed);
+		if (normalized) candidates.add(normalized);
+	}
+
+	if (candidates.size === 0) return new Map();
+
+	const { rows } = await db.query(
+		"SELECT md5, relative_path, file_name, uploaded_at FROM file_uploaded WHERE relative_path = ANY($1::text[])",
+		[Array.from(candidates)]
+	);
+
+	const map = new Map();
+	for (const row of rows) {
+		map.set(row.relative_path, row);
+	}
+	return map;
+}
+
+const DOCUMENT_LABELS = {
+	adhar_card: "Adhar Card",
+	pan_card: "PAN Card",
+	driving_licence: "Driving Licence",
+	mediclaim: "Mediclaim",
+	rc_book: "RC Book",
+	other_file: "Other File",
+	policy_doc_path: "Policy Document",
+};
+
+/**
+ * Format file size in bytes into a human-readable string (e.g., "1.5 MB").
+ */
+function formatFileSize(bytes) {
+	if (bytes === null || bytes === undefined || isNaN(bytes)) return null;
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * Safely read file size from disk if the uploaded file exists locally.
+ */
+function getLocalFileSize(normalizedPath) {
+	if (!normalizedPath) return null;
+	try {
+		const absPath = path.join(__dirname, "..", normalizedPath);
+		if (fs.existsSync(absPath)) {
+			return fs.statSync(absPath).size;
+		}
+	} catch (_) {
+		// Ignore disk stat errors and return null
+	}
+	return null;
+}
+
+/**
+ * Extract structured document entries from a client or policy record.
+ */
+function extractDocumentEntries(record, fields, fileMetaMap, extra = {}) {
+	const entries = [];
+	for (const field of fields) {
+		const rawPath = record[field];
+		if (!rawPath || !String(rawPath).trim()) continue;
+		const trimmed = String(rawPath).trim();
+		const normalized = normalizeUploadPath(trimmed);
+		const fileMeta = fileMetaMap.get(trimmed) || fileMetaMap.get(normalized) || null;
+		const fileName = fileMeta ? fileMeta.file_name : path.basename(trimmed);
+		const fileExt = path.extname(fileName).replace(".", "").toUpperCase() || null;
+		const fileSize = getLocalFileSize(normalized);
+		entries.push({
+			document_type: field,
+			label: DOCUMENT_LABELS[field] || field,
+			path: trimmed,
+			download_url: normalized ? `/${normalized}` : null,
+			file_name: fileName,
+			file_ext: fileExt,
+			file_size: fileSize,
+			file_size_label: formatFileSize(fileSize),
+			md5: fileMeta ? fileMeta.md5 : null,
+			uploaded_at: (fileMeta && fileMeta.uploaded_at) || record.created_at || null,
+			...extra,
+		});
+	}
+	return entries;
+}
+
+/**
+ * Compute whole-day difference (targetDate - today) in local calendar days.
+ */
+function getDayDiffFromToday(dateValue, today) {
+	if (!dateValue) return null;
+	const target = new Date(dateValue);
+	target.setHours(0, 0, 0, 0);
+	return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+/**
+ * Compute Active / Expired status from policy end_date.
+ */
+function getPolicyStatus(endDate) {
+	if (!endDate) return "Active";
+	const today = new Date();
+	today.setHours(0, 0, 0, 0);
+	const diff = getDayDiffFromToday(endDate, today);
+	return diff >= 0 ? "Active" : "Expired";
+}
 
 /**
  * Create a new client
@@ -214,13 +355,20 @@ const getAllClients = async (req, res, next) => {
 };
 
 /**
- * Get client by ID
+ * Get client by ID with full profile details, policies, policy documents, and summary metrics
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
  * @param {Function} next - Express next middleware
  */
 const getClientById = async (req, res, next) => {
 	try {
+		const renewalDays =
+			req.query.renewal_days !== undefined
+				? parseInt(req.query.renewal_days, 10)
+				: 30;
+		const validRenewalDays =
+			!isNaN(renewalDays) && renewalDays >= 0 ? renewalDays : 30;
+
 		const client = await Client.findById(req.params.id, req.user.id);
 
 		if (!client) {
@@ -230,9 +378,224 @@ const getClientById = async (req, res, next) => {
 			});
 		}
 
+		const policies = await Policy.getByClientId(client.id, req.user.id);
+
+		const allPaths = [
+			...CLIENT_DOCUMENT_FIELDS.map((f) => client[f]),
+			...policies.flatMap((p) => POLICY_DOCUMENT_FIELDS.map((f) => p[f])),
+		];
+		const fileMetaMap = await fetchFileMetadataMap(allPaths);
+
+		const profileDocuments = extractDocumentEntries(
+			client,
+			CLIENT_DOCUMENT_FIELDS,
+			fileMetaMap,
+			{ source: "client_profile" }
+		);
+
+		const policyDocuments = [];
+		const upcomingRenewalsList = [];
+		const overdueRenewalsList = [];
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+
+		let activePolicies = 0;
+		let expiredPolicies = 0;
+		let dueTodayCount = 0;
+		let totalSumInsured = 0;
+		let totalPremium = 0;
+		let totalCommissionAmount = 0;
+		let totalCommissionReceived = 0;
+
+		const enrichedPolicies = policies.map((policy) => {
+			const status = getPolicyStatus(policy.end_date);
+			if (status === "Active") activePolicies++;
+			else expiredPolicies++;
+
+			const dayDiff = getDayDiffFromToday(policy.end_date, today);
+			const policyTypeName = policy.policy_type_name || policy.policy_type || null;
+
+			if (dayDiff !== null) {
+				if (dayDiff === 0) {
+					dueTodayCount++;
+				}
+				if (dayDiff >= 0 && dayDiff <= validRenewalDays) {
+					upcomingRenewalsList.push({
+						policy_id: policy.id,
+						policy_type_id: policy.policy_type_id,
+						policy_type_name: policyTypeName,
+						policy_num: policy.policy_num,
+						plan_name: policy.plan_name,
+						insurance_company_name: policy.insurance_company_name,
+						sum_insured: policy.sum_insured !== null && policy.sum_insured !== undefined ? Number(policy.sum_insured) : 0,
+						total_premium: policy.total_premium !== null && policy.total_premium !== undefined ? Number(policy.total_premium) : 0,
+						start_date: policy.start_date,
+						end_date: policy.end_date,
+						days_remaining: dayDiff,
+						renewal_label:
+							dayDiff === 0
+								? "Due Today"
+								: `in ${dayDiff} ${dayDiff === 1 ? "Day" : "Days"}`,
+						client_phone: client.phone,
+					});
+				} else if (dayDiff < 0) {
+					const overdueDays = Math.abs(dayDiff);
+					overdueRenewalsList.push({
+						policy_id: policy.id,
+						policy_type_id: policy.policy_type_id,
+						policy_type_name: policyTypeName,
+						policy_num: policy.policy_num,
+						plan_name: policy.plan_name,
+						insurance_company_name: policy.insurance_company_name,
+						sum_insured: policy.sum_insured !== null && policy.sum_insured !== undefined ? Number(policy.sum_insured) : 0,
+						total_premium: policy.total_premium !== null && policy.total_premium !== undefined ? Number(policy.total_premium) : 0,
+						start_date: policy.start_date,
+						end_date: policy.end_date,
+						overdue_days: overdueDays,
+						renewal_label: `Overdue by ${overdueDays} ${overdueDays === 1 ? "day" : "days"}`,
+						client_phone: client.phone,
+					});
+				}
+			}
+
+			totalSumInsured += Number(policy.sum_insured || 0);
+			totalPremium += Number(policy.total_premium || 0);
+			totalCommissionAmount += Number(policy.commission_amount || 0);
+			totalCommissionReceived += Number(policy.commission_received || 0);
+
+			const docs = extractDocumentEntries(
+				policy,
+				POLICY_DOCUMENT_FIELDS,
+				fileMetaMap,
+				{
+					source: "policy",
+					policy_id: policy.id,
+					policy_num: policy.policy_num,
+					plan_name: policy.plan_name,
+				}
+			);
+			policyDocuments.push(...docs);
+
+			return {
+				...policy,
+				policy_type_name: policyTypeName,
+				status,
+				documents: docs,
+				vehicle_details: {
+					registration_rto: policy.registration_rto || null,
+					vehicle_type: policy.vehicle_type || null,
+					engine_number: policy.engine_number || null,
+					chassis_number: policy.chassis_number || null,
+					vehical_class: policy.vehical_class || null,
+					insurance_type: policy.insurance_type || null,
+					tp_premium: policy.tp_premium !== null && policy.tp_premium !== undefined ? Number(policy.tp_premium) : null,
+					cng_value: policy.cng_value !== null && policy.cng_value !== undefined ? Number(policy.cng_value) : null,
+					manufacture_year: policy.manufacture_year || null,
+					ncb: policy.ncb !== null && policy.ncb !== undefined ? Number(policy.ncb) : null,
+					model_variant: policy.model_variant || null,
+				},
+				riders: {
+					term_rider: {
+						amount: Number(policy.term_rider_amount || 0),
+						note: policy.term_rider_note || null,
+					},
+					critical_rider: {
+						amount: Number(policy.critical_rider_amount || 0),
+						note: policy.critical_rider_note || null,
+					},
+					accident_rider: {
+						amount: Number(policy.accident_rider_amount || 0),
+						note: policy.accident_rider_note || null,
+					},
+					pwb_rider: {
+						amount: Number(policy.pwb_rider_amount || 0),
+						note: policy.pwb_rider_note || null,
+					},
+					other_rider: {
+						amount: Number(policy.other_rider_amount || 0),
+						note: policy.other_rider_note || null,
+					},
+				},
+				commission_details: {
+					commission_amount: Number(policy.commission_amount || 0),
+					commission_received: Number(policy.commission_received || 0),
+					commission_pending: Math.max(
+						Number(policy.commission_amount || 0) -
+							Number(policy.commission_received || 0),
+						0
+					),
+					commission_date: policy.commission_date || null,
+				},
+			};
+		});
+
+		upcomingRenewalsList.sort((a, b) => a.days_remaining - b.days_remaining);
+		overdueRenewalsList.sort((a, b) => a.overdue_days - b.overdue_days);
+
+		const fullName = [client.first_name, client.middle_name, client.last_name]
+			.filter((part) => part && String(part).trim() !== "")
+			.join(" ");
+
 		res.status(200).json({
 			success: true,
-			data: client,
+			data: {
+				...client,
+				full_name: fullName,
+				overview: {
+					personal_information: {
+						full_name: fullName,
+						first_name: client.first_name,
+						middle_name: client.middle_name || null,
+						last_name: client.last_name,
+						phone: client.phone,
+						email: client.email || null,
+						gender: client.gender || null,
+						height: client.height !== null && client.height !== undefined ? Number(client.height) : null,
+						weight: client.weight !== null && client.weight !== undefined ? Number(client.weight) : null,
+						dob: client.dob || null,
+						age: client.age !== null && client.age !== undefined ? Number(client.age) : null,
+						marital_status: client.marital_status || null,
+						birth_place: client.birth_place || null,
+					},
+					professional_information: {
+						education: client.education || null,
+						business_job_name: client.business_job_name || null,
+						type_of_duty: client.type_of_duty || null,
+						anual_income: client.anual_income !== null && client.anual_income !== undefined ? Number(client.anual_income) : null,
+						pan_no: client.pan_no || null,
+						address: client.address || null,
+						additional_info: client.additional_info || null,
+					},
+					uploaded_documents: profileDocuments,
+					client_added_on: client.created_at || null,
+				},
+				policy_summary: {
+					total_policies: policies.length,
+					active_policies: activePolicies,
+					expired_policies: expiredPolicies,
+					upcoming_renewals: upcomingRenewalsList.length,
+					overdue_renewals: overdueRenewalsList.length,
+					due_today: dueTodayCount,
+					total_sum_insured: totalSumInsured,
+					total_premium: totalPremium,
+					total_commission_amount: totalCommissionAmount,
+					total_commission_received: totalCommissionReceived,
+				},
+				renewals: {
+					renewal_days: validRenewalDays,
+					upcoming_count: upcomingRenewalsList.length,
+					overdue_count: overdueRenewalsList.length,
+					due_today_count: dueTodayCount,
+					upcoming: upcomingRenewalsList,
+					overdue: overdueRenewalsList,
+				},
+				documents: {
+					profile_documents: profileDocuments,
+					policy_documents: policyDocuments,
+					all_documents: [...profileDocuments, ...policyDocuments],
+				},
+				policies: enrichedPolicies,
+			},
 		});
 	} catch (error) {
 		logger.error(`Get client by ID error: ${error.message}`);

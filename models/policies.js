@@ -311,15 +311,29 @@ class Policy {
 	}
 
 	/**
-	 * Get policies by client ID
+	 * Get policies by client ID (with policy_type_name and optional user isolation)
 	 * @param {string} clientId - Client UUID
+	 * @param {string|null} userId - Optional User ID
 	 * @returns {Promise} - Promise with array of policies
 	 */
-	static async getByClientId(clientId) {
-		const query =
-			"SELECT * FROM policies WHERE client_id = $1 ORDER BY created_at DESC";
+	static async getByClientId(clientId, userId = null) {
+		const params = [clientId];
+		let query = `
+			SELECT p.*, pt.name AS policy_type_name
+			FROM policies p
+			LEFT JOIN policy_types pt ON p.policy_type_id = pt.id
+			WHERE p.client_id = $1
+		`;
+
+		if (userId) {
+			query += " AND p.user_id = $2";
+			params.push(userId);
+		}
+
+		query += " ORDER BY p.created_at DESC, p.id DESC";
+
 		try {
-			const result = await db.query(query, [clientId]);
+			const result = await db.query(query, params);
 			return result.rows;
 		} catch (error) {
 			throw error;

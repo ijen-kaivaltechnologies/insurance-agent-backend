@@ -81,6 +81,66 @@ router.post(
 	}
 );
 
+// Get policy renewals
+router.get("/renewals", auth, async (req, res) => {
+	try {
+		const status = String(req.query.status || "all").toLowerCase();
+		if (!["all", "upcoming", "overdue"].includes(status)) {
+			return res.status(400).json({
+				success: false,
+				message: "Status must be all, upcoming, or overdue",
+			});
+		}
+
+		const days = req.query.days === undefined ? 7 : Number(req.query.days);
+		if (!Number.isInteger(days) || days < 0) {
+			return res.status(400).json({
+				success: false,
+				message: "Days must be a non-negative integer",
+			});
+		}
+
+		const policyTypeId =
+			req.query.policy_type_id === undefined
+				? undefined
+				: Number(req.query.policy_type_id);
+		if (
+			policyTypeId !== undefined &&
+			(!Number.isInteger(policyTypeId) || policyTypeId <= 0)
+		) {
+			return res.status(400).json({
+				success: false,
+				message: "Policy type ID must be a positive integer",
+			});
+		}
+
+		const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
+		const page = req.query.page === undefined ? 0 : Number(req.query.page);
+		if (!Number.isInteger(limit) || limit <= 0 || !Number.isInteger(page) || page < 0) {
+			return res.status(400).json({
+				success: false,
+				message: "Limit must be a positive integer and page must be a non-negative integer",
+			});
+		}
+
+		const renewals = await Policy.getRenewals({
+			user_id: req.user.id,
+			status,
+			days,
+			policy_type_id: policyTypeId,
+			limit,
+			offset: page * limit,
+		});
+		return res.status(200).json({
+			success: true,
+			count: renewals.length,
+			data: renewals,
+		});
+	} catch (error) {
+		return res.status(500).json({ error: error.message });
+	}
+});
+
 // Get all policies
 router.get("/", auth, async (req, res) => {
 	try {

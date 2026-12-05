@@ -1,6 +1,7 @@
 jest.mock("../models/policies", () => ({
 	exists: jest.fn(),
 	create: jest.fn(),
+	getRenewals: jest.fn(),
 }));
 
 jest.mock("../middleware/auth", () => (req, res, next) => {
@@ -61,5 +62,40 @@ describe("POST /api/policies JSON body", () => {
 
 		expect(response.status).toBe(422);
 		expect(Policy.create).not.toHaveBeenCalled();
+	});
+});
+
+describe("GET /api/policies/renewals", () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	it("lists upcoming renewals with the authenticated user and default window", async () => {
+		const renewals = [{ policy_id: 17, renewal_status: "Upcoming" }];
+		Policy.getRenewals.mockResolvedValue(renewals);
+
+		const response = await request(app).get("/renewals?status=upcoming");
+
+		expect(response.status).toBe(200);
+		expect(response.body).toEqual({
+			success: true,
+			count: 1,
+			data: renewals,
+		});
+		expect(Policy.getRenewals).toHaveBeenCalledWith({
+			user_id: "user-1",
+			status: "upcoming",
+			days: 7,
+			policy_type_id: undefined,
+			limit: 10,
+			offset: 0,
+		});
+	});
+
+	it("rejects unsupported renewal statuses", async () => {
+		const response = await request(app).get("/renewals?status=active");
+
+		expect(response.status).toBe(400);
+		expect(Policy.getRenewals).not.toHaveBeenCalled();
 	});
 });

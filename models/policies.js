@@ -340,6 +340,99 @@ class Policy {
 	}
 
 	/**
+	 * Get upcoming and overdue policy renewals for a user.
+	 * @param {Object} filters - User, renewal status, policy type, date window, and pagination filters
+	 * @returns {Promise<Array>} Renewal list rows
+	 */
+	static async getRenewals(filters = {}) {
+		const {
+			user_id,
+			status = "all",
+			policy_type_id,
+		} = filters;
+		const parsedDays = Number.parseInt(filters.days, 10);
+		const days = Number.isInteger(parsedDays) ? parsedDays : 7;
+		const limit = Number.parseInt(filters.limit, 10) || 10;
+		const offset = Number.parseInt(filters.offset, 10) || 0;
+
+		const conditions = [
+			"p.user_id = $1",
+			"p.end_date IS NOT NULL",
+		];
+		const params = [user_id];
+		let paramCount = 2;
+
+		if (status === "upcoming") {
+			conditions.push(
+				`p.end_date BETWEEN CURRENT_DATE AND CURRENT_DATE + $${paramCount}::integer`
+			);
+			params.push(days);
+			paramCount++;
+		} else if (status === "overdue") {
+			conditions.push("p.end_date < CURRENT_DATE");
+		} else {
+			conditions.push(
+				`p.end_date <= CURRENT_DATE + $${paramCount}::integer`
+			);
+			params.push(days);
+			paramCount++;
+		}
+
+		if (policy_type_id) {
+			conditions.push(`p.policy_type_id = $${paramCount}`);
+			params.push(policy_type_id);
+			paramCount++;
+		}
+
+		const query = `
+			SELECT
+				p.id AS policy_id,
+				p.policy_type_id,
+				pt.name AS policy_type_name,
+				p.policy_num,
+				p.start_date,
+				p.end_date,
+				p.insured_name,
+				CONCAT_WS(
+					' ',
+					NULLIF(BTRIM(c.first_name), ''),
+					NULLIF(BTRIM(c.middle_name), ''),
+					NULLIF(BTRIM(c.last_name), '')
+				) AS client_name,
+				c.phone,
+				p.plan_name,
+				COALESCE(p.total_premium, 0)::numeric AS total_premium,
+				CASE
+					WHEN p.end_date >= CURRENT_DATE THEN 'Active'
+					ELSE 'Expired'
+				END AS status,
+				CASE
+					WHEN p.end_date < CURRENT_DATE THEN 'Overdue'
+					ELSE 'Upcoming'
+				END AS renewal_status,
+				p.end_date - CURRENT_DATE AS days_remaining,
+				CASE
+					WHEN p.end_date < CURRENT_DATE THEN
+						'Overdue by ' || (CURRENT_DATE - p.end_date)::text ||
+						CASE WHEN CURRENT_DATE - p.end_date = 1 THEN ' Day' ELSE ' Days' END
+					WHEN p.end_date = CURRENT_DATE THEN 'Due Today'
+					ELSE (p.end_date - CURRENT_DATE)::text ||
+						CASE WHEN p.end_date - CURRENT_DATE = 1 THEN ' Day Left' ELSE ' Days Left' END
+				END AS renewal_label
+			FROM policies p
+			INNER JOIN clients c ON p.client_id = c.id
+			LEFT JOIN policy_types pt ON p.policy_type_id = pt.id
+			WHERE ${conditions.join(" AND ")}
+			ORDER BY p.end_date ASC, p.id DESC
+			LIMIT $${paramCount} OFFSET $${paramCount + 1}
+		`;
+
+		params.push(limit, offset);
+		const result = await db.query(query, params);
+		return result.rows;
+	}
+
+	/**
 	 * Get policy by ID
 	 * @param {number} id - Policy ID
 	 * @returns {Promise} - Promise with policy data

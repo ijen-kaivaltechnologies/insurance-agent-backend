@@ -329,7 +329,7 @@ const uploadClientDocument = async (req, res, next) => {
  */
 const getAllClients = async (req, res, next) => {
 	try {
-		const { search, limit } = req.query;
+		const { search, status, limit } = req.query;
 
 		// Calculate offset for pagination
 		const page = isNaN(parseInt(req.query.page, 10))
@@ -340,6 +340,7 @@ const getAllClients = async (req, res, next) => {
 		// Get clients with filters
 		const clients = await Client.findAllWithPolicyCounts(req.user.id, {
 			search,
+			status,
 			limit,
 			offset,
 		});

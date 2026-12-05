@@ -89,7 +89,8 @@ const clientValidationRules = {
     param('id').isUUID().withMessage('Valid client ID is required')
   ],
   search: [
-    query('search').optional().isString()
+    query('search').optional().isString(),
+    query('status').optional().isIn(['active', 'inactive']).withMessage('Status must be active or inactive')
   ],
   addDocument: [
     param('id').isUUID().withMessage('Valid client ID is required'),

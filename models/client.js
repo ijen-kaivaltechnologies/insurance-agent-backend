@@ -201,7 +201,7 @@ class Client {
 	 * Find a user's clients with only list fields and active/inactive policy totals.
 	 */
 	static async findAllWithPolicyCounts(userId, filters = {}) {
-		const { search, limit, offset } = filters;
+		const { search, status, limit, offset } = filters;
 
 		let query = `
 			SELECT
@@ -215,7 +215,11 @@ class Client {
 				c.email,
 				c.phone,
 				COALESCE(policy_counts.total_active_policies, 0)::int AS total_active_policies,
-				COALESCE(policy_counts.total_inactive_policies, 0)::int AS total_inactive_policies
+				COALESCE(policy_counts.total_inactive_policies, 0)::int AS total_inactive_policies,
+				CASE
+					WHEN COALESCE(policy_counts.total_active_policies, 0) > 0 THEN 'Active'
+					ELSE 'Inactive'
+				END AS status
 			FROM clients c
 			LEFT JOIN (
 				SELECT
@@ -243,6 +247,12 @@ class Client {
 				OR c.phone ILIKE $${queryParams.length + 1}
 			)`;
 			queryParams.push(`%${search}%`);
+		}
+
+		if (status === "active") {
+			query += " AND COALESCE(policy_counts.total_active_policies, 0) > 0";
+		} else if (status === "inactive") {
+			query += " AND COALESCE(policy_counts.total_active_policies, 0) = 0";
 		}
 
 		query += " ORDER BY c.created_at DESC";

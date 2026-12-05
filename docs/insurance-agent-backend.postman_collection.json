@@ -393,7 +393,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/clients?search=&limit=10&page=0",
+							"raw": "{{baseUrl}}/api/clients?search=&status=&limit=10&page=0",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -409,6 +409,12 @@
 									"disabled": true
 								},
 								{
+									"key": "status",
+									"value": "active",
+									"description": "Optional policy-status filter: active or inactive. Clients are included when they have at least one matching policy.",
+									"disabled": true
+								},
+								{
 									"key": "limit",
 									"value": "10",
 									"description": "Optional page size (default 10)"
@@ -420,7 +426,7 @@
 								}
 							]
 						},
-						"description": "List clients with id, name, email, phone, total_active_policies, and total_inactive_policies. A policy is active when it has no end date or ends today/later."
+						"description": "List clients with id, name, email, phone, total_active_policies, total_inactive_policies, and status. Status is Active when the client has at least one active policy; otherwise it is Inactive (including clients with no policies). Optional status=active|inactive filters by this status."
 					},
 					"response": []
 				},
@@ -775,7 +781,7 @@
 		},
 		{
 			"name": "Policies",
-			"description": "Policy CRUD, expiring policies, and CSV/XLSX import endpoints mounted at /api/policies.",
+			"description": "Policy CRUD, renewal and expiring policy lists, and CSV/XLSX import endpoints mounted at /api/policies.",
 			"item": [
 				{
 					"name": "Create Policy",
@@ -870,6 +876,54 @@
 							]
 						},
 						"description": "Get paginated policy-list details for the authenticated user: policy_id, policy number/type, insured and client names, client phone, plan, term, dates, sum insured, premium, status, and renewal timing."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Policy Renewals",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/policies/renewals?status=all&days=7&limit=10&page=0",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"policies",
+								"renewals"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "all",
+									"description": "Renewal filter: all, upcoming, or overdue (default all)"
+								},
+								{
+									"key": "days",
+									"value": "7",
+									"description": "Upcoming renewal lookahead in days (default 7)"
+								},
+								{
+									"key": "policy_type_id",
+									"value": "1",
+									"description": "Optional policy-type filter",
+									"disabled": true
+								},
+								{
+									"key": "limit",
+									"value": "10",
+									"description": "Optional page size (default 10)"
+								},
+								{
+									"key": "page",
+									"value": "0",
+									"description": "Optional 0-based page index (default 0)"
+								}
+							]
+						},
+						"description": "List the authenticated user's upcoming and overdue policy renewals. Each row includes policy and policy-type details, client name/phone, premium, active/expired status, renewal_status, days_remaining, and a display label. Returns { success, count, data }."
 					},
 					"response": []
 				},

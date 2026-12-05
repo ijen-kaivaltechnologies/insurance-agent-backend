@@ -405,7 +405,7 @@
 								{
 									"key": "search",
 									"value": "Rahul",
-									"description": "Optional search string matching first_name, last_name, email, or phone",
+									"description": "Optional search string matching first_name, middle_name, last_name, email, or phone",
 									"disabled": true
 								},
 								{
@@ -420,7 +420,7 @@
 								}
 							]
 						},
-						"description": "List all clients belonging to the authenticated user with optional search and pagination."
+						"description": "List clients with name, email, phone, total_active_policies, and total_inactive_policies. A policy is active when it has no end date or ends today/later."
 					},
 					"response": []
 				},
@@ -699,7 +699,7 @@
 								}
 							]
 						},
-						"description": "Fetch complete Client Details view data by UUID: Overview (personal_information, professional_information, uploaded_documents, client_added_on), Policies (policies + policy_summary), Renewals (upcoming with days_remaining & overdue with overdue_days), and Documents (profile_documents, policy_documents, all_documents with file_ext, file_size_label, download_url, md5, uploaded_at)."
+						"description": "Fetch client overview and policy summary. Each policy and renewal entry contains only id (the policy record ID), policy_type_id, payment_mode, status, policy_num, sum_insured, start_date, and end_date (expiry date). Documents are grouped under documents."
 					},
 					"response": []
 				},
@@ -1011,12 +1011,12 @@
 								{
 									"key": "search",
 									"value": "LIC",
-									"description": "Optional search across insured_name, policy_num, plan_name, insurance_company_name, policy_type, registration_rto, vehicle_type, engine_number, chassis_number, model_variant, refer_name",
+									"description": "Optional search across policy and client display fields",
 									"disabled": true
 								}
 							]
 						},
-						"description": "Get paginated policies belonging to the authenticated user."
+						"description": "Get paginated policy-list details for the authenticated user: policy_id, policy number/type, insured and client names, client phone, plan, term, dates, sum insured, premium, status, and renewal timing."
 					},
 					"response": []
 				},
@@ -1384,7 +1384,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/dashboard?start_date=2026-01-01&end_date=2026-12-31&renewal_days=30&recent_limit=10&recent_page=0",
+							"raw": "{{baseUrl}}/api/dashboard?period=This_Month&recent_limit=10&recent_page=0",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1394,19 +1394,19 @@
 							],
 							"query": [
 								{
+									"key": "period",
+									"value": "This_Month",
+									"description": "Optional period: Today (default), This_Month, or This_Year. Explicit start_date/end_date override the period."
+								},
+								{
 									"key": "start_date",
-									"value": "2026-01-01",
-									"description": "Optional start date filter (YYYY-MM-DD) applied across summary, commissions, and premium collection"
+									"value": "",
+									"description": "Optional custom range start (YYYY-MM-DD); use with end_date"
 								},
 								{
 									"key": "end_date",
-									"value": "2026-12-31",
-									"description": "Optional end date filter (YYYY-MM-DD) applied across summary, commissions, and premium collection"
-								},
-								{
-									"key": "renewal_days",
-									"value": "30",
-									"description": "Optional lookahead days for total_renewals when start_date/end_date are not set (default 30)"
+									"value": "",
+									"description": "Optional custom range end (YYYY-MM-DD); use with start_date"
 								},
 								{
 									"key": "recent_limit",
@@ -1420,7 +1420,44 @@
 								}
 							]
 						},
-						"description": "Combined Home Dashboard & Commission Tracker API returning user info, summary (total_clients, total_policies, total_renewals, due_today), commissions (received, total_collected, pending, total_expected, by_policy, recent_count, recent), and premium_collection (today_collected, period_collected, total_collected)."
+						"description": "Combined Home Dashboard & Commission Tracker API. The period filter defaults to Today; This_Month and This_Year are also supported. Custom start_date/end_date values override period. All date-based summary, commission, and premium collection results use the selected date range."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Policies Dashboard",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/dashboard/policies?period=This_Month",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dashboard",
+								"policies"
+							],
+							"query": [
+								{
+									"key": "period",
+									"value": "This_Month",
+									"description": "Today (default), This_Month, or This_Year. Explicit start_date/end_date override the period."
+								},
+								{
+									"key": "start_date",
+									"value": "",
+									"description": "Optional custom range start (YYYY-MM-DD); use with end_date"
+								},
+								{
+									"key": "end_date",
+									"value": "",
+									"description": "Optional custom range end (YYYY-MM-DD); use with start_date"
+								}
+							]
+						},
+						"description": "Returns login user's lifetime policy totals and policy-type breakdown (policy count, distinct clients, sum insured), plus period new policy and renewal counts. Claims and cancelled are null with explanations because the current database schema does not track those metrics."
 					},
 					"response": []
 				}

@@ -198,6 +198,64 @@ class Client {
 	}
 
 	/**
+	 * Find a user's clients with only list fields and active/inactive policy totals.
+	 */
+	static async findAllWithPolicyCounts(userId, filters = {}) {
+		const { search, limit, offset } = filters;
+
+		let query = `
+			SELECT
+				CONCAT_WS(
+					' ',
+					NULLIF(BTRIM(c.first_name), ''),
+					NULLIF(BTRIM(c.middle_name), ''),
+					NULLIF(BTRIM(c.last_name), '')
+				) AS name,
+				c.email,
+				c.phone,
+				COALESCE(policy_counts.total_active_policies, 0)::int AS total_active_policies,
+				COALESCE(policy_counts.total_inactive_policies, 0)::int AS total_inactive_policies
+			FROM clients c
+			LEFT JOIN (
+				SELECT
+					p.client_id,
+					COUNT(*) FILTER (
+						WHERE p.end_date IS NULL OR p.end_date >= CURRENT_DATE
+					)::int AS total_active_policies,
+					COUNT(*) FILTER (
+						WHERE p.end_date < CURRENT_DATE
+					)::int AS total_inactive_policies
+				FROM policies p
+				WHERE p.user_id = $1
+				GROUP BY p.client_id
+			) policy_counts ON policy_counts.client_id = c.id
+			WHERE c.user_id = $1
+		`;
+
+		const queryParams = [userId];
+		if (search) {
+			query += ` AND (
+				c.first_name ILIKE $${queryParams.length + 1}
+				OR c.middle_name ILIKE $${queryParams.length + 1}
+				OR c.last_name ILIKE $${queryParams.length + 1}
+				OR c.email ILIKE $${queryParams.length + 1}
+				OR c.phone ILIKE $${queryParams.length + 1}
+			)`;
+			queryParams.push(`%${search}%`);
+		}
+
+		query += " ORDER BY c.created_at DESC";
+
+		const pageLimit = limit ? parseInt(limit, 10) : 10;
+		const pageOffset = offset ? parseInt(offset, 10) : 0;
+		query += ` LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
+		queryParams.push(pageLimit, pageOffset);
+
+		const result = await db.query(query, queryParams);
+		return result.rows;
+	}
+
+	/**
 	 * Update client
 	 * @param {string} id - Client ID
 	 * @param {Object} updateData - Data to update

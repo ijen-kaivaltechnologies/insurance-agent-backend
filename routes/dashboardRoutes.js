@@ -5,6 +5,7 @@ const dashboardController = require("../controllers/dashboardController");
 
 router.use(auth);
 
+router.get("/policies", dashboardController.getPolicyDashboardData);
 router.get("/", dashboardController.getDashboardData);
 
 module.exports = router;

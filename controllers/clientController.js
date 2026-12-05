@@ -337,7 +337,7 @@ const getAllClients = async (req, res, next) => {
 		const offset = page * limit;
 
 		// Get clients with filters
-		const clients = await Client.findAll(req.user.id, {
+		const clients = await Client.findAllWithPolicyCounts(req.user.id, {
 			search,
 			limit,
 			offset,
@@ -413,48 +413,28 @@ const getClientById = async (req, res, next) => {
 			else expiredPolicies++;
 
 			const dayDiff = getDayDiffFromToday(policy.end_date, today);
-			const policyTypeName = policy.policy_type_name || policy.policy_type || null;
+			const policySummary = {
+				id: policy.policy_record_id,
+				policy_type_id: policy.policy_type_id ?? null,
+				payment_mode: policy.payment_mode || null,
+				status,
+				policy_num: policy.policy_num || null,
+				sum_insured:
+					policy.sum_insured !== null && policy.sum_insured !== undefined
+						? Number(policy.sum_insured)
+						: null,
+				start_date: policy.start_date || null,
+				end_date: policy.end_date || null,
+			};
 
 			if (dayDiff !== null) {
 				if (dayDiff === 0) {
 					dueTodayCount++;
 				}
 				if (dayDiff >= 0 && dayDiff <= validRenewalDays) {
-					upcomingRenewalsList.push({
-						policy_id: policy.id,
-						policy_type_id: policy.policy_type_id,
-						policy_type_name: policyTypeName,
-						policy_num: policy.policy_num,
-						plan_name: policy.plan_name,
-						insurance_company_name: policy.insurance_company_name,
-						sum_insured: policy.sum_insured !== null && policy.sum_insured !== undefined ? Number(policy.sum_insured) : 0,
-						total_premium: policy.total_premium !== null && policy.total_premium !== undefined ? Number(policy.total_premium) : 0,
-						start_date: policy.start_date,
-						end_date: policy.end_date,
-						days_remaining: dayDiff,
-						renewal_label:
-							dayDiff === 0
-								? "Due Today"
-								: `in ${dayDiff} ${dayDiff === 1 ? "Day" : "Days"}`,
-						client_phone: client.phone,
-					});
+					upcomingRenewalsList.push({ ...policySummary });
 				} else if (dayDiff < 0) {
-					const overdueDays = Math.abs(dayDiff);
-					overdueRenewalsList.push({
-						policy_id: policy.id,
-						policy_type_id: policy.policy_type_id,
-						policy_type_name: policyTypeName,
-						policy_num: policy.policy_num,
-						plan_name: policy.plan_name,
-						insurance_company_name: policy.insurance_company_name,
-						sum_insured: policy.sum_insured !== null && policy.sum_insured !== undefined ? Number(policy.sum_insured) : 0,
-						total_premium: policy.total_premium !== null && policy.total_premium !== undefined ? Number(policy.total_premium) : 0,
-						start_date: policy.start_date,
-						end_date: policy.end_date,
-						overdue_days: overdueDays,
-						renewal_label: `Overdue by ${overdueDays} ${overdueDays === 1 ? "day" : "days"}`,
-						client_phone: client.phone,
-					});
+					overdueRenewalsList.push({ ...policySummary });
 				}
 			}
 
@@ -469,68 +449,20 @@ const getClientById = async (req, res, next) => {
 				fileMetaMap,
 				{
 					source: "policy",
-					policy_id: policy.id,
-					policy_num: policy.policy_num,
-					plan_name: policy.plan_name,
+					policy_id: policy.policy_record_id,
 				}
 			);
 			policyDocuments.push(...docs);
 
-			return {
-				...policy,
-				policy_type_name: policyTypeName,
-				status,
-				documents: docs,
-				vehicle_details: {
-					registration_rto: policy.registration_rto || null,
-					vehicle_type: policy.vehicle_type || null,
-					engine_number: policy.engine_number || null,
-					chassis_number: policy.chassis_number || null,
-					vehical_class: policy.vehical_class || null,
-					insurance_type: policy.insurance_type || null,
-					tp_premium: policy.tp_premium !== null && policy.tp_premium !== undefined ? Number(policy.tp_premium) : null,
-					cng_value: policy.cng_value !== null && policy.cng_value !== undefined ? Number(policy.cng_value) : null,
-					manufacture_year: policy.manufacture_year || null,
-					ncb: policy.ncb !== null && policy.ncb !== undefined ? Number(policy.ncb) : null,
-					model_variant: policy.model_variant || null,
-				},
-				riders: {
-					term_rider: {
-						amount: Number(policy.term_rider_amount || 0),
-						note: policy.term_rider_note || null,
-					},
-					critical_rider: {
-						amount: Number(policy.critical_rider_amount || 0),
-						note: policy.critical_rider_note || null,
-					},
-					accident_rider: {
-						amount: Number(policy.accident_rider_amount || 0),
-						note: policy.accident_rider_note || null,
-					},
-					pwb_rider: {
-						amount: Number(policy.pwb_rider_amount || 0),
-						note: policy.pwb_rider_note || null,
-					},
-					other_rider: {
-						amount: Number(policy.other_rider_amount || 0),
-						note: policy.other_rider_note || null,
-					},
-				},
-				commission_details: {
-					commission_amount: Number(policy.commission_amount || 0),
-					commission_received: Number(policy.commission_received || 0),
-					commission_pending: Math.max(
-						Number(policy.commission_amount || 0) -
-							Number(policy.commission_received || 0),
-						0
-					),
-					commission_date: policy.commission_date || null,
-				},
-			};
+			return policySummary;
 		});
 
-		upcomingRenewalsList.sort((a, b) => a.days_remaining - b.days_remaining);
-		overdueRenewalsList.sort((a, b) => a.overdue_days - b.overdue_days);
+		upcomingRenewalsList.sort(
+			(a, b) => new Date(a.end_date) - new Date(b.end_date)
+		);
+		overdueRenewalsList.sort(
+			(a, b) => new Date(b.end_date) - new Date(a.end_date)
+		);
 
 		const fullName = [client.first_name, client.middle_name, client.last_name]
 			.filter((part) => part && String(part).trim() !== "")
@@ -539,8 +471,7 @@ const getClientById = async (req, res, next) => {
 		res.status(200).json({
 			success: true,
 			data: {
-				...client,
-				full_name: fullName,
+				id: client.id,
 				overview: {
 					personal_information: {
 						full_name: fullName,
@@ -566,7 +497,6 @@ const getClientById = async (req, res, next) => {
 						address: client.address || null,
 						additional_info: client.additional_info || null,
 					},
-					uploaded_documents: profileDocuments,
 					client_added_on: client.created_at || null,
 				},
 				policy_summary: {
@@ -583,16 +513,12 @@ const getClientById = async (req, res, next) => {
 				},
 				renewals: {
 					renewal_days: validRenewalDays,
-					upcoming_count: upcomingRenewalsList.length,
-					overdue_count: overdueRenewalsList.length,
-					due_today_count: dueTodayCount,
 					upcoming: upcomingRenewalsList,
 					overdue: overdueRenewalsList,
 				},
 				documents: {
 					profile_documents: profileDocuments,
 					policy_documents: policyDocuments,
-					all_documents: [...profileDocuments, ...policyDocuments],
 				},
 				policies: enrichedPolicies,
 			},

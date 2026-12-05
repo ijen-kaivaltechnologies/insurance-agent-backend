@@ -236,44 +236,88 @@ class Policy {
 		const limit = filters.limit ? parseInt(filters.limit, 10) : 10;
 		const offset = filters.offset ? parseInt(filters.offset, 10) : 0;
 
-		let query = "SELECT policies.id as policy_id, * FROM policies";
-		query += " INNER JOIN clients ON policies.client_id = clients.id ";
+		let query = `
+			SELECT
+				p.id AS policy_id,
+				p.policy_type_id,
+				pt.name AS policy_type_name,
+				p.policy_num,
+				p.start_date,
+				p.end_date,
+				p.term_year,
+				p.insured_name,
+				CONCAT_WS(
+					' ',
+					NULLIF(BTRIM(c.first_name), ''),
+					NULLIF(BTRIM(c.middle_name), ''),
+					NULLIF(BTRIM(c.last_name), '')
+				) AS client_name,
+				c.phone,
+				p.plan_name,
+				COALESCE(p.sum_insured, 0)::numeric AS sum_insured,
+				COALESCE(p.total_premium, 0)::numeric AS total_premium,
+				p.payment_mode,
+				CASE
+					WHEN p.end_date IS NULL OR p.end_date >= CURRENT_DATE THEN 'Active'
+					ELSE 'Expired'
+				END AS status,
+				CASE
+					WHEN p.end_date IS NULL THEN NULL
+					ELSE p.end_date - CURRENT_DATE
+				END AS days_remaining,
+				CASE
+					WHEN p.end_date IS NULL THEN NULL
+					WHEN p.end_date < CURRENT_DATE THEN
+						'Overdue by ' || (CURRENT_DATE - p.end_date)::text ||
+						CASE WHEN CURRENT_DATE - p.end_date = 1 THEN ' Day' ELSE ' Days' END
+					WHEN p.end_date = CURRENT_DATE THEN 'Due Today'
+					ELSE (p.end_date - CURRENT_DATE)::text ||
+						CASE WHEN p.end_date - CURRENT_DATE = 1 THEN ' Day Left' ELSE ' Days Left' END
+				END AS renewal_label
+			FROM policies p
+			INNER JOIN clients c ON p.client_id = c.id
+			LEFT JOIN policy_types pt ON p.policy_type_id = pt.id
+		`;
 
 		let params = [];
 		let conditions = [];
 		let paramCount = 1;
 
 		if (user_id) {
-			conditions.push(`policies.user_id = $${paramCount}`);
+			conditions.push(`p.user_id = $${paramCount}`);
 			params.push(user_id);
 			paramCount++;
 		}
 
 		if (client_id) {
-			conditions.push(`clients.client_id = $${paramCount}`);
+			conditions.push(`c.id = $${paramCount}`);
 			params.push(client_id);
 			paramCount++;
 		}
 
 		if (policy_type_id) {
-			conditions.push(`policies.policy_type_id = $${paramCount}`);
+			conditions.push(`p.policy_type_id = $${paramCount}`);
 			params.push(policy_type_id);
 			paramCount++;
 		}
 
 		if (search) {
 			conditions.push(`(
-                policies.insured_name ILIKE $${paramCount} OR
-                CAST(policies.policy_num AS TEXT) ILIKE $${paramCount} OR
-                policies.plan_name ILIKE $${paramCount} OR
-                policies.insurance_company_name ILIKE $${paramCount} OR
-                policies.policy_type ILIKE $${paramCount} OR
-                policies.registration_rto ILIKE $${paramCount} OR
-                policies.vehicle_type ILIKE $${paramCount} OR
-                policies.engine_number ILIKE $${paramCount} OR
-                policies.chassis_number ILIKE $${paramCount} OR
-                policies.model_variant ILIKE $${paramCount} OR
-                policies.refer_name ILIKE $${paramCount}
+                p.insured_name ILIKE $${paramCount} OR
+                CAST(p.policy_num AS TEXT) ILIKE $${paramCount} OR
+                p.plan_name ILIKE $${paramCount} OR
+                p.insurance_company_name ILIKE $${paramCount} OR
+                p.policy_type ILIKE $${paramCount} OR
+                p.registration_rto ILIKE $${paramCount} OR
+                p.vehicle_type ILIKE $${paramCount} OR
+                p.engine_number ILIKE $${paramCount} OR
+                p.chassis_number ILIKE $${paramCount} OR
+                p.model_variant ILIKE $${paramCount} OR
+                p.refer_name ILIKE $${paramCount} OR
+                c.first_name ILIKE $${paramCount} OR
+                c.middle_name ILIKE $${paramCount} OR
+                c.last_name ILIKE $${paramCount} OR
+                c.phone ILIKE $${paramCount}
             )`);
 			params.push(`%${search}%`);
 			paramCount++;
@@ -283,7 +327,7 @@ class Policy {
 			query += " WHERE " + conditions.join(" AND ");
 		}
 
-		query += " ORDER BY policies.created_at DESC";
+		query += " ORDER BY p.created_at DESC, p.id DESC";
 		query += ` LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
 		params.push(limit, offset);
 
@@ -319,7 +363,7 @@ class Policy {
 	static async getByClientId(clientId, userId = null) {
 		const params = [clientId];
 		let query = `
-			SELECT p.*, pt.name AS policy_type_name
+			SELECT p.id AS policy_record_id, p.*, pt.name AS policy_type_name
 			FROM policies p
 			LEFT JOIN policy_types pt ON p.policy_type_id = pt.id
 			WHERE p.client_id = $1

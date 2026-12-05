@@ -155,21 +155,24 @@ function getPolicyStatus(endDate) {
  */
 const createClient = async (req, res, next) => {
 	try {
-		// Extract client data from form fields
+		const hasClientValue = (value) =>
+			value !== undefined && value !== null && value !== "";
+
+		// Extract client data from the request body
 		const clientData = {
 			first_name: req.body.first_name,
 			middle_name: req.body.middle_name,
 			last_name: req.body.last_name,
 			gender: req.body.gender,
 			dob: req.body.dob,
-			age: req.body.age ? parseInt(req.body.age) : null,
-			height: req.body.height ? parseFloat(req.body.height) : null,
-			weight: req.body.weight ? parseFloat(req.body.weight) : null,
+			age: hasClientValue(req.body.age) ? parseInt(req.body.age, 10) : null,
+			height: hasClientValue(req.body.height) ? parseFloat(req.body.height) : null,
+			weight: hasClientValue(req.body.weight) ? parseFloat(req.body.weight) : null,
 			education: req.body.education,
 			birth_place: req.body.birth_place,
 			business_job_name: req.body.business_job_name,
 			type_of_duty: req.body.type_of_duty,
-			anual_income: req.body.anual_income
+			anual_income: hasClientValue(req.body.anual_income)
 				? parseFloat(req.body.anual_income)
 				: null,
 			pan_no: req.body.pan_no,
@@ -180,15 +183,13 @@ const createClient = async (req, res, next) => {
 			additional_info: req.body.additional_info,
 			user_id: req.user.id,
 
-			adhar_card: null,
-			pan_card: null,
-			driving_licence: null,
-			mediclaim: null,
-			rc_book: null,
-			other_file: null,
+			adhar_card: req.body.adhar_card || null,
+			pan_card: req.body.pan_card || null,
+			driving_licence: req.body.driving_licence || null,
+			mediclaim: req.body.mediclaim || null,
+			rc_book: req.body.rc_book || null,
+			other_file: req.body.other_file || null,
 		};
-
-		console.log(req.files);
 
 		// check if client already exists
 		const exists = await Client.exists({

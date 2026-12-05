@@ -5,6 +5,7 @@ const Policy = require("../models/policies");
 const auth = require("../middleware/auth");
 const upload = require("../utils/fileUpload");
 const policyController = require("../controllers/policyController");
+const { policyValidationRules, validate } = require("../middleware/validator");
 const path = require("path");
 const fs = require("fs");
 
@@ -18,10 +19,24 @@ const handleValidationErrors = (req, res, next) => {
 	next();
 };
 
+const normalizePolicyBody = (req, res, next) => {
+	if (req.body && typeof req.body === "object" && !Array.isArray(req.body)) {
+		for (const [key, value] of Object.entries(req.body)) {
+			if (typeof value !== "string") continue;
+			const trimmedValue = value.trim();
+			req.body[key] = trimmedValue === "" ? null : trimmedValue;
+		}
+	}
+	next();
+};
+
 // Create new policy
 router.post(
 	"/",
 	auth,
+	normalizePolicyBody,
+	policyValidationRules.create,
+	validate,
 	async (req, res) => {
 		try {
 			const userId = req.user.id;
@@ -52,18 +67,6 @@ router.post(
 					success: false,
 					message: "Client with this policy type id already exists",
 				});
-			}
-
-			for (const key in Object.keys(req.body)) {
-				if (typeof req.body[key] !== "string") {
-					continue;
-				}
-
-				if (req.body[key].trim() === "") {
-					req.body[key] = null;
-				} else {
-					req.body[key] = req.body[key].trim();
-				}
 			}
 
 			const policy = await Policy.create({

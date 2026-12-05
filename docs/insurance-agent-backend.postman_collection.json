@@ -420,7 +420,7 @@
 								}
 							]
 						},
-						"description": "List clients with name, email, phone, total_active_policies, and total_inactive_policies. A policy is active when it has no end date or ends today/later."
+						"description": "List clients with id, name, email, phone, total_active_policies, and total_inactive_policies. A policy is active when it has no end date or ends today/later."
 					},
 					"response": []
 				},
@@ -442,167 +442,20 @@
 					],
 					"request": {
 						"method": "POST",
-						"header": [],
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
 						"body": {
-							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "first_name",
-									"value": "Jane",
-									"type": "text",
-									"description": "Required. First name"
-								},
-								{
-									"key": "middle_name",
-									"value": "M",
-									"type": "text",
-									"description": "Optional. Middle name"
-								},
-								{
-									"key": "last_name",
-									"value": "Smith",
-									"type": "text",
-									"description": "Required. Last name"
-								},
-								{
-									"key": "gender",
-									"value": "female",
-									"type": "text",
-									"description": "Optional. Enum: male, female, other"
-								},
-								{
-									"key": "dob",
-									"value": "1992-05-15",
-									"type": "text",
-									"description": "Optional. Date of birth (YYYY-MM-DD)"
-								},
-								{
-									"key": "age",
-									"value": "34",
-									"type": "text",
-									"description": "Optional. Integer 0-120"
-								},
-								{
-									"key": "height",
-									"value": "165.5",
-									"type": "text",
-									"description": "Optional. Positive number"
-								},
-								{
-									"key": "weight",
-									"value": "60.2",
-									"type": "text",
-									"description": "Optional. Positive number"
-								},
-								{
-									"key": "education",
-									"value": "MBA",
-									"type": "text",
-									"description": "Optional. Education"
-								},
-								{
-									"key": "birth_place",
-									"value": "Mumbai",
-									"type": "text",
-									"description": "Optional. Birth place"
-								},
-								{
-									"key": "business_job_name",
-									"value": "Software Engineer",
-									"type": "text",
-									"description": "Optional. Business or job name"
-								},
-								{
-									"key": "type_of_duty",
-									"value": "Desk Job",
-									"type": "text",
-									"description": "Optional. Type of duty"
-								},
-								{
-									"key": "anual_income",
-									"value": "1200000",
-									"type": "text",
-									"description": "Optional. Positive number (note spelling: anual_income)"
-								},
-								{
-									"key": "pan_no",
-									"value": "ABCDE1234F",
-									"type": "text",
-									"description": "Optional. PAN number"
-								},
-								{
-									"key": "marital_status",
-									"value": "single",
-									"type": "text",
-									"description": "Optional. Enum: single, married, divorced, widowed"
-								},
-								{
-									"key": "phone",
-									"value": "9876543210",
-									"type": "text",
-									"description": "Required. Unique per user"
-								},
-								{
-									"key": "email",
-									"value": "jane.smith@example.com",
-									"type": "text",
-									"description": "Optional. Valid email, unique per user"
-								},
-								{
-									"key": "address",
-									"value": "123 Main Street, Mumbai",
-									"type": "text",
-									"description": "Optional. Address"
-								},
-								{
-									"key": "additional_info",
-									"value": "Preferred contact via WhatsApp",
-									"type": "text",
-									"description": "Optional. Additional info"
-								},
-								{
-									"key": "adhar_card",
-									"type": "file",
-									"src": [],
-									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
-									"disabled": true
-								},
-								{
-									"key": "pan_card",
-									"type": "file",
-									"src": [],
-									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
-									"disabled": true
-								},
-								{
-									"key": "driving_licence",
-									"type": "file",
-									"src": [],
-									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
-									"disabled": true
-								},
-								{
-									"key": "mediclaim",
-									"type": "file",
-									"src": [],
-									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
-									"disabled": true
-								},
-								{
-									"key": "rc_book",
-									"type": "file",
-									"src": [],
-									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
-									"disabled": true
-								},
-								{
-									"key": "other_file",
-									"type": "file",
-									"src": [],
-									"description": "Optional. PDF/JPEG/PNG/CSV/XLSX (max 40MB)",
-									"disabled": true
+							"mode": "raw",
+							"raw": "{\n  \"first_name\": \"Jane\",\n  \"middle_name\": \"M\",\n  \"last_name\": \"Smith\",\n  \"gender\": \"female\",\n  \"dob\": \"1992-05-15\",\n  \"age\": 34,\n  \"height\": 165.5,\n  \"weight\": 60.2,\n  \"education\": \"MBA\",\n  \"birth_place\": \"Mumbai\",\n  \"business_job_name\": \"Software Engineer\",\n  \"type_of_duty\": \"Desk Job\",\n  \"anual_income\": 1200000,\n  \"pan_no\": \"ABCDE1234F\",\n  \"marital_status\": \"single\",\n  \"phone\": \"9876543210\",\n  \"email\": \"jane.smith@example.com\",\n  \"address\": \"123 Main Street, Mumbai\",\n  \"additional_info\": \"Preferred contact via WhatsApp\",\n  \"adhar_card\": null,\n  \"pan_card\": null,\n  \"driving_licence\": null,\n  \"mediclaim\": null,\n  \"rc_book\": null,\n  \"other_file\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
 								}
-							]
+							}
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/clients",
@@ -614,7 +467,7 @@
 								"clients"
 							]
 						},
-						"description": "Create a new client with optional document uploads (multipart/form-data)."
+						"description": "Create a client from a JSON object. Required: first_name, last_name, phone. Optional document fields accept stored path strings; upload binary files separately. Multipart uploads remain supported."
 					},
 					"response": []
 				},
@@ -967,7 +820,7 @@
 								"policies"
 							]
 						},
-						"description": "Create a new insurance policy with all personal/insured details, premium & GST details, document paths, vehicle details, all 5 rider details (term, critical, accident, PWB, other), and commission details."
+						"description": "Create a policy from a JSON object. Required: client_id (UUID) and policy_type_id (positive integer). Supplied dates, numeric fields, and text fields are validated. Document properties accept stored path strings."
 					},
 					"response": []
 				},

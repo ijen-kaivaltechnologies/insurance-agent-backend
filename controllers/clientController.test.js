@@ -4,6 +4,8 @@ jest.mock("../config/db", () => ({
 
 jest.mock("../models/client", () => ({
 	findById: jest.fn(),
+	exists: jest.fn(),
+	create: jest.fn(),
 }));
 
 jest.mock("../models/policies", () => ({
@@ -12,11 +14,50 @@ jest.mock("../models/policies", () => ({
 
 const Client = require("../models/client");
 const Policy = require("../models/policies");
-const { getClientById } = require("./clientController");
+const { createClient, getClientById } = require("./clientController");
 
-describe("getClientById response", () => {
+describe("client controller responses", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+	});
+
+	it("creates a client from JSON values, including zeroes and document paths", async () => {
+		Client.exists.mockResolvedValue(false);
+		Client.create.mockResolvedValue({ id: "client-1" });
+		const res = {
+			status: jest.fn().mockReturnThis(),
+			json: jest.fn(),
+		};
+
+		await createClient(
+			{
+				body: {
+					first_name: "Alex",
+					last_name: "Morgan",
+					phone: "5550100",
+					age: 0,
+					height: 0,
+					weight: 0,
+					anual_income: 0,
+					adhar_card: "uploads/client-1/adhar.pdf",
+				},
+				user: { id: "user-1" },
+			},
+			res,
+			jest.fn()
+		);
+
+		expect(Client.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				age: 0,
+				height: 0,
+				weight: 0,
+				anual_income: 0,
+				adhar_card: "uploads/client-1/adhar.pdf",
+				user_id: "user-1",
+			})
+		);
+		expect(res.status).toHaveBeenCalledWith(201);
 	});
 
 	it("returns client, policy, renewal, and document details once in their sections", async () => {

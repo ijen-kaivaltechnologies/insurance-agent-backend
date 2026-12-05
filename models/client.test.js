@@ -13,6 +13,7 @@ describe("Client.findAllWithPolicyCounts", () => {
 	it("returns the client list fields with active and inactive policy totals", async () => {
 		const rows = [
 			{
+				id: "client-1",
 				name: "Alex Morgan",
 				email: "alex@example.com",
 				phone: "5550100",
@@ -30,6 +31,7 @@ describe("Client.findAllWithPolicyCounts", () => {
 
 		expect(result).toBe(rows);
 		const [query, params] = db.query.mock.calls[0];
+		expect(query).toContain("c.id");
 		expect(query).toContain("AS name");
 		expect(query).toContain("AS total_active_policies");
 		expect(query).toContain("AS total_inactive_policies");

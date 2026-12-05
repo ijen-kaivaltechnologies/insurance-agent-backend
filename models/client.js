@@ -205,6 +205,7 @@ class Client {
 
 		let query = `
 			SELECT
+				c.id,
 				CONCAT_WS(
 					' ',
 					NULLIF(BTRIM(c.first_name), ''),

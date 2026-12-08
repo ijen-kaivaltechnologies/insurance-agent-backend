@@ -367,9 +367,9 @@ const getClientById = async (req, res, next) => {
 		const renewalDays =
 			req.query.renewal_days !== undefined
 				? parseInt(req.query.renewal_days, 10)
-				: 30;
+				: 90;
 		const validRenewalDays =
-			!isNaN(renewalDays) && renewalDays >= 0 ? renewalDays : 30;
+			!isNaN(renewalDays) && renewalDays >= 0 ? renewalDays : 90;
 
 		const client = await Client.findById(req.params.id, req.user.id);
 
@@ -474,6 +474,7 @@ const getClientById = async (req, res, next) => {
 			success: true,
 			data: {
 				id: client.id,
+				status: activePolicies > 0 ? "Active" : "Inactive",
 				overview: {
 					personal_information: {
 						full_name: fullName,

@@ -534,7 +534,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/clients/:id?renewal_days=30",
+							"raw": "{{baseUrl}}/api/clients/:id?renewal_days=90",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -546,8 +546,8 @@
 							"query": [
 								{
 									"key": "renewal_days",
-									"value": "30",
-									"description": "Optional lookahead days for renewals.upcoming (default 30)"
+									"value": "90",
+									"description": "Optional lookahead days for renewals.upcoming (default 90)"
 								}
 							],
 							"variable": [
@@ -558,7 +558,7 @@
 								}
 							]
 						},
-						"description": "Fetch client overview and policy summary. Each policy and renewal entry contains only id (the policy record ID), policy_type_id, payment_mode, status, policy_num, sum_insured, start_date, and end_date (expiry date). Documents are grouped under documents."
+						"description": "Fetch client overview and policy summary. data.status is Active when the client has at least one active policy; otherwise it is Inactive. Each policy and renewal entry contains only id (the policy record ID), policy_type_id, payment_mode, status, policy_num, sum_insured, start_date, and end_date (expiry date). Documents are grouped under documents."
 					},
 					"response": []
 				},

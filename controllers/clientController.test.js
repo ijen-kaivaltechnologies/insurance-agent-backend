@@ -112,6 +112,7 @@ describe("client controller responses", () => {
 
 		const { data } = res.json.mock.calls[0][0];
 		expect(data).toHaveProperty("id", "client-1");
+		expect(data).toHaveProperty("status", "Active");
 		expect(data).not.toHaveProperty("email");
 		expect(data).not.toHaveProperty("full_name");
 		expect(data.overview.personal_information).toHaveProperty(
@@ -138,5 +139,34 @@ describe("client controller responses", () => {
 		expect(data.documents.policy_documents[0]).not.toHaveProperty("policy_num");
 		expect(data.documents.policy_documents[0]).not.toHaveProperty("plan_name");
 		expect(data.renewals.overdue).toEqual([]);
+		expect(data.renewals.renewal_days).toBe(50000);
+	});
+
+	it("defaults to a 90-day renewal window and marks clients without active policies inactive", async () => {
+		Client.findById.mockResolvedValue({
+			id: "client-1",
+			first_name: "Alex",
+			last_name: "Morgan",
+		});
+		Policy.getByClientId.mockResolvedValue([]);
+
+		const res = {
+			status: jest.fn().mockReturnThis(),
+			json: jest.fn(),
+		};
+
+		await getClientById(
+			{
+				params: { id: "client-1" },
+				query: {},
+				user: { id: "user-1" },
+			},
+			res,
+			jest.fn()
+		);
+
+		const { data } = res.json.mock.calls[0][0];
+		expect(data.renewals.renewal_days).toBe(90);
+		expect(data).toHaveProperty("status", "Inactive");
 	});
 });
